@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kagami Shrine: The Shadow Twin Curse</title>
+  <style>
+    :root {
+      --bg: #0c080a;
+      --card: rgba(22, 13, 17, 0.96);
+      --border: rgba(231, 201, 128, 0.28);
+      --gold: #e7c980;
+      --crimson: #e03e52;
+      --text: #f5f0e8;
+      --muted: #b8aba3;
+      --espresso: #3a2219;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #31151d 0%, var(--bg) 72%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    .dust-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 14% 22%, rgba(231, 201, 128, 0.7), transparent),
+        radial-gradient(2px 2px at 78% 18%, rgba(255, 226, 165, 0.6), transparent),
+        radial-gradient(1.5px 1.5px at 42% 66%, rgba(231, 201, 128, 0.55), transparent),
+        radial-gradient(2px 2px at 88% 72%, rgba(224, 62, 82, 0.5), transparent),
+        radial-gradient(1.5px 1.5px at 26% 84%, rgba(231, 201, 128, 0.6), transparent);
+      animation: floatDust 7s ease-in-out infinite alternate;
+    }
+    @keyframes floatDust {
+      from { transform: translateY(0px); opacity: 0.55; }
+      to { transform: translateY(-14px); opacity: 0.9; }
+    }
+
+    #flash {
+      position: fixed;
+      inset: 0;
+      background: #fff4df;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 0.14s ease;
+    }
+    #flash.on { opacity: 0.92; }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      min-height: 92vh;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 14px 16px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 3px;
+      background: rgba(255,255,255,0.08);
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold), var(--crimson));
+      width: 8.33%;
+      transition: width 0.35s ease;
+    }
+
+    .ep-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      scrollbar-width: none;
+    }
+    .ep-nav::-webkit-scrollbar { display: none; }
+    .ep-chip {
+      flex: 0 0 auto;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ep-chip.active {
+      background: linear-gradient(135deg, #4b2d1b, #6b1d2e);
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #140b0e;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
+    .stage-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s ease, filter 0.35s ease;
+    }
+    .stage-wrap img.twin-filter {
+      filter: contrast(1.14) saturate(1.24) sepia(0.18) hue-rotate(-14deg);
+      transform: scale(1.04);
+    }
+    .crack-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .crack-overlay.show { opacity: 0.78; }
+
+    .fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 35%, #3d1c24 0%, #12090c 80%);
+    }
+    .fallback .ep-num {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    .fallback .ep-title { font-size: 20px; font-weight: 700; color: #fff; }
+    .fallback .hint { margin-top: 8px; font-size: 11px; color: var(--muted); }
+
+    .content {
+      flex: 1;
+      padding: 15px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    h1 { font-size: 20px; line-height: 1.24; color: #fff; }
+
+    .story-brief {
+      font-size: 13px;
+      line-height: 1.56;
+      color: #dfd5cd;
+      background: rgba(58, 34, 25, 0.32);
+      border-left: 2px solid var(--gold);
+      padding: 9px 11px;
+      border-radius: 6px;
+    }
+
+    .lens-toggle { display: flex; gap: 8px; }
+    .lens-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lens-btn.active {
+      background: rgba(231, 201, 128, 0.16);
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .lens-btn.twin.active {
+      background: rgba(224, 62, 82, 0.22);
+      border-color: var(--crimson);
+      color: #ffd5dc;
+    }
+
+    .dialogue-box {
+      background: rgba(10, 6, 8, 0.78);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 98px;
+      cursor: pointer;
+    }
+    .dialogue-box.twin-mode {
+      border-color: rgba(224, 62, 82, 0.55);
+      background: rgba(38, 10, 18, 0.82);
+      color: #ffe0e6;
+    }
+    .speaker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      margin-bottom: 5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    .dialogue-box.twin-mode .speaker { color: #ff8e9e; }
+    .tap-hint { font-size: 10px; color: var(--muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+    .choices { display: flex; flex-direction: column; gap: 7px; }
+    .choice-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(231, 201, 128, 0.26);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .choice-btn:hover { background: rgba(231, 201, 128, 0.12); border-color: var(--gold); }
+    .choice-btn.picked {
+      background: rgba(231, 201, 128, 0.18);
+      border-color: var(--gold);
+      color: #fff;
+    }
+
+    .notes-drawer {
+      margin-top: 6px;
+      border: 1px solid rgba(231, 201, 128, 0.26);
+      border-radius: 12px;
+      background: rgba(16, 10, 13, 0.85);
+      overflow: hidden;
+    }
+    .notes-toggle {
+      width: 100%;
+      padding: 10px 12px;
+      background: none;
+      border: none;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .notes-body {
+      display: none;
+      padding: 0 12px 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #d6cbc4;
+    }
+    .notes-body.open { display: block; }
+
+    .controls {
+      padding: 10px 16px 18px;
+      display: flex;
+      gap: 10px;
+    }
+    .btn {
+      flex: 1;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, #4b2d1b, #6b1d2e);
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+  </style>
+</head>
+<body>
+  <div class="dust-layer"></div>
+  <div id="flash"></div>
+
+  <main class="app">
+    <header>
+      <div class="brand">Kagami Shrine · Shadow Twin Curse</div>
+      <div style="font-size:11px;color:var(--muted);" id="progressText">Ep 1 / 12</div>
+    </header>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+    <nav class="ep-nav" id="epNav"></nav>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div id="mediaSlot" style="width:100%;height:100%;"></div>
+      <svg class="crack-overlay" id="crackSvg" viewBox="0 0 400 300" preserveAspectRatio="none">
+        <path d="M200 150 L145 70 L90 20 M200 150 L265 85 L350 40 M200 150 L120 190 L25 250 M200 150 L290 205 L380 275 M200 150 L195 295 M200 150 L205 15"
+              stroke="rgba(255,235,235,0.75)" stroke-width="1.5" fill="none" />
+      </svg>
+    </div>
+
+    <section class="content">
+      <div class="meta">
+        <span id="epTag">Episode 01</span>
+        <span id="epLocation">Kagami Shrine</span>
+      </div>
+      <h1 id="epTitle">The Mirror Didn’t Blink</h1>
+      <div class="story-brief" id="storyBrief"></div>
+
+      <div class="lens-toggle">
+        <button class="lens-btn active" id="btnReal">Real Memory</button>
+        <button class="lens-btn twin" id="btnTwin">Akane's Echo</button>
+      </div>
+
+      <div class="dialogue-box" id="dialogueBox">
+        <div class="speaker">
+          <span id="speakerLabel">Yuna</span>
+          <span class="tap-hint" id="tapHint">Tap to skip</span>
+        </div>
+        <div id="storyText"></div>
+      </div>
+
+      <div class="choices" id="choicesBox"></div>
+
+      <div class="notes-drawer" id="notesDrawer" style="display:none;">
+        <button class="notes-toggle" id="notesToggle">
+          <span>Pilot Notes</span>
+          <span id="notesArrow">▼</span>
+        </button>
+        <div class="notes-body" id="notesBody">
+          <strong>Kagami Shrine: The Shadow Twin Curse</strong> — 12-episode mobile-first interactive visual novel designed for the Cheotseon exhibition. Built as a single playable <code>index.html</code> with optional anime PNG slots (<code>cover.png</code>, <code>yuna.png</code>, <code>husband.png</code>, <code>mirror.png</code>, <code>altar.png</code>), dual-lens perspective shifting (Real Memory vs. Akane's Echo), and romantic tension focused strictly between Yuna and her husband.
+        </div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button class="btn" id="prevBtn">← Prev</button>
+      <button class="btn primary" id="nextBtn">Next Episode →</button>
+    </div>
+  </main>
+
+  <script>
+    const episodes = [
+      {
+        num: "01",
+        title: "The Mirror Didn’t Blink",
+        location: "Kagami Shrine · Altar Room",
+        img: "cover.png",
+        crack: true,
+        speaker: "Yuna",
+        brief: "To pass a psychology seminar on supernatural myths, Yuna photographs the abandoned altar mirror inside Kagami Shrine. Click. Flash. The mirror cracks outward—and the jeweled crown falls onto her head.",
+        real: "If it's just folklore, one flash ends the assignment. Wait—why did the glass crack from the inside out?",
+        twin: "You didn't break the glass. You unlocked the door I waited decades to open.",
+        choices: [
+          { label: "Check the fallen crown", reply: "Its metal feels warm against Yuna's palms, pulsing like a second heartbeat." },
+          { label: "Run straight out of the shrine", reply: "She bolts into the dusk air, trying to forget the crimson glow behind her." }
+        ]
+      },
+      {
+        num: "02",
+        title: "Someone Else’s Alibi",
+        location: "University Hallway",
+        img: "yuna.png",
+        crack: false,
+        speaker: "Classmate",
+        brief: "The next morning, classmates confront Yuna with blurry café photos and rumors of a confession she never made.",
+        real: "I was home rewriting my notes last night. That coat isn't even mine.",
+        twin: "She hesitates too much. When I wear your face, everyone actually listens.",
+        choices: [
+          { label: "Demand the timestamp on the photo", reply: "The photo was taken at 6:12 PM—the exact minute Yuna's camera flash cracked the mirror." },
+          { label: "Walk away before the crowd grows", reply: "Whispers trail behind her down the hallway, sharper than ever." }
+        ]
+      },
+      {
+        num: "03",
+        title: "The Reflection Smiles First",
+        location: "Shrine Entrance · Dusk",
+        img: "mirror.png",
+        crack: true,
+        speaker: "Akane (Mirror)",
+        brief: "Returning to the shrine grounds, Yuna freezes before a weathered standing mirror. She isn't smiling—but her reflection tilts its head and smirks.",
+        real: "I'm not moving. Why is she smiling at me like that?",
+        twin: "You're bad at being you. Good thing I'm better at it.",
+        choices: [
+          { label: "Cover the mirror with your coat", reply: "Even through the dark fabric, she hears a faint tapping from inside the glass." },
+          { label: "Step closer to study her eyes", reply: "Her reflection's eyes flash crimson for a split second before snapping back." }
+        ]
+      },
+      {
+        num: "04",
+        title: "A Quiet Reset",
+        location: "City Apartment",
+        img: "husband.png",
+        crack: false,
+        speaker: "Husband",
+        brief: "Exhausted by the rumors, Yuna accepts an arranged marriage. Her husband—dark-haired, thin wire glasses, steady and observant—pulls her in close by the quiet window, brushing her hair back before resting his forehead against hers and kissing her softly.",
+        real: "You don't have to explain your old classmates to me. Just breathe—you're safe here with me.",
+        twin: "He holds you like you're fragile. I wonder who he'd kiss if he knew who's watching.",
+        choices: [
+          { label: "Lean into the kiss and close your eyes", reply: "He steadies her waist warmly, his thumb brushing her cheek until the tension fades." },
+          { label: "Whisper that you're scared of the dark", reply: "He kisses her temple and leaves the warm hallway lantern on all night." }
+        ]
+      },
+      {
+        num: "05",
+        title: "Two Shadows on the Street",
+        location: "Rainy Avenue",
+        img: "husband.png",
+        crack: false,
+        speaker: "Husband",
+        brief: "One rainy evening, her husband spots someone wearing Yuna's face across the street. When the real Yuna returns soaked from the store, he believes her instantly and pulls her into a fierce, relieved kiss by the doorway.",
+        real: "I don't care who was across the avenue. You're right here in my arms, and I believe you.",
+        twin: "You found a loyal one. That makes this game so much more interesting.",
+        choices: [
+          { label: "Hold onto his vest tighter", reply: "Rain drips from his collar as he kisses her again, slower and steadier than before." },
+          { label: "Ask what they should do next", reply: "He adjusts his wire glasses, eyes sharp: 'We go back to Kagami Shrine tonight.'" }
+        ]
+      },
+      {
+        num: "06",
+        title: "Proof on the Shards",
+        location: "Kagami Shrine · Night",
+        img: "altar.png",
+        crack: false,
+        speaker: "Husband",
+        brief: "Kneeling beside the shattered altar glass under the lantern glow, he notices the dust sits only on their side—meaning something burst outward from inside.",
+        real: "The mirror didn't shatter inward, Yuna. Something stepped out of it.",
+        twin: "Careful with those shards. Each one remembers the night Mizuki stopped breathing.",
+        choices: [
+          { label: "Check behind the wooden altar", reply: "Beneath a loose panel lies a yellowed shrine ledger bound in crimson cord." },
+          { label: "Shine the flashlight along the frame", reply: "Tiny scratches curve along the inside edge like fingernails." }
+        ]
+      },
+      {
+        num: "07",
+        title: "Mizuki’s Ledger",
+        location: "Inner Archive",
+        img: "altar.png",
+        crack: false,
+        speaker: "Yuna",
+        brief: "The ledger reveals the shrine's past: twin sisters Mizuki and Akane loved the same man. Jealous Akane murdered Mizuki beside the mirrors, binding the Shadow Twin Curse to the crown.",
+        real: "Akane isn't haunting the shrine—she's looking for a living pair to finish what they started.",
+        twin: "History always loves the gentle sister. Nobody asks why I had to disappear.",
+        choices: [
+          { label: "Keep reading the ritual notes", reply: "The final page warns: only one last flash against the intact mirror can seal her." },
+          { label: "Hold your husband's hand", reply: "He squeezes her fingers tightly. 'We finish this together.'" }
+        ]
+      },
+      {
+        num: "08",
+        title: "The Husband’s Gambit",
+        location: "Shrine Courtyard",
+        img: "husband.png",
+        crack: true,
+        speaker: "Husband",
+        brief: "Setting a decoy reflection with Yuna's camera, a crimson shard whips out and slices his hand. Yuna tends the cut under the lantern glow, and he pulls her gently into a breathless kiss to quiet her shaking.",
+        real: "Don't shake. It's just a scratch—and it proves she can be forced back.",
+        twin: "Touching my glass costs more than a scratch. Next time, I won't miss.",
+        choices: [
+          { label: "Kiss him back softly", reply: "He exhales against her lips, steady and grounding even with the bandage on his hand." },
+          { label: "Wrap his cut carefully first", reply: "He watches her focused expression and kisses her knuckles when she finishes." }
+        ]
+      },
+      {
+        num: "09",
+        title: "Echoes in the Hallway",
+        location: "Their Apartment",
+        img: "yuna.png",
+        crack: false,
+        speaker: "Yuna",
+        brief: "Akane mimics Yuna's voice behind closed doors, turning every hallway mirror into a trap designed to make her husband doubt which woman is real.",
+        real: "Don't open the kitchen door. I'm right here beside you.",
+        twin: "Call out to him again. Let's see which one of us he answers first.",
+        choices: [
+          { label: "Stand directly in front of him", reply: "He locks eyes with her, ignoring the knocking completely." },
+          { label: "Turn off the hallway lights", reply: "The reflections fade into shadow, silencing the voice for now." }
+        ]
+      },
+      {
+        num: "10",
+        title: "Cracked Vows",
+        location: "Kagami Shrine · Altar",
+        img: "cover.png",
+        crack: false,
+        speaker: "Husband",
+        brief: "Before the last intact mirror, the ledger warns that sealing the curse might erase memories tied to the year it began. Her husband cups her face and kisses her deeply, swearing he'll find her again no matter what.",
+        real: "If I forget how we met, I'll still know the way your hand fits in mine.",
+        twin: "Break the glass and you lose the quiet life you finally earned.",
+        choices: [
+          { label: "Promise him you'll remember", reply: "Their foreheads touch in the lantern glow before she raises the camera." },
+          { label: "Raise the camera together", reply: "His steady hand covers hers on the shutter button." }
+        ]
+      },
+      {
+        num: "11",
+        title: "The Twin Swap",
+        location: "Altar Reflection",
+        img: "mirror.png",
+        crack: true,
+        speaker: "Akane",
+        brief: "Two identical figures appear at once—one breathing in the lantern light, one glowing crimson inside the glass. Her husband grabs Yuna's wrist without blinking.",
+        real: "Choose carefully, husband. One of us is lying.",
+        twin: "Fine. He knows you drop your left shoulder when you're scared—and she wears his watch.",
+        choices: [
+          { label: "Step behind him and trigger the flash", reply: "Crimson light recoils back into the frame as the glass fractures wide." },
+          { label: "Call out Akane's real name", reply: "The reflection's smirk falters for the very first time." }
+        ]
+      },
+      {
+        num: "12",
+        title: "Last Flash (Finale)",
+        location: "Dawn at the Shrine · Bathroom Mirror",
+        img: "mirror.png",
+        crack: true,
+        speaker: "Yuna",
+        brief: "One final camera flash seals the altar mirror as dawn breaks. Weeks later, after a quiet morning kiss with her husband, Yuna wipes steam off the bathroom mirror—and her reflection smirks back for half a second.",
+        real: "You thought one ritual was enough? You're wearing my silence now.",
+        twin: "Episode 13 begins whenever you look in the glass.",
+        choices: [
+          { label: "Blink again and check the mirror", reply: "Her reflection matches her normally now—just a second too late." },
+          { label: "Open the Pilot Notes below", reply: "You reached the finale of the 12-episode Cheotseon exhibition build." }
+        ]
+      }
+    ];
+
+    let currentIdx = 0;
+    let currentLens = "real";
+    let typeTimer = null;
+    let fullText = "";
+
+    const epNav = document.getElementById("epNav");
+    const mediaSlot = document.getElementById("mediaSlot");
+    const crackSvg = document.getElementById("crackSvg");
+    const epTag = document.getElementById("epTag");
+    const epLocation = document.getElementById("epLocation");
+    const epTitle = document.getElementById("epTitle");
+    const storyBrief = document.getElementById("storyBrief");
+    const progressText = document.getElementById("progressText");
+    const progressBar = document.getElementById("progressBar");
+    const speakerLabel = document.getElementById("speakerLabel");
+    const storyText = document.getElementById("storyText");
+    const tapHint = document.getElementById("tapHint");
+    const dialogueBox = document.getElementById("dialogueBox");
+    const choicesBox = document.getElementById("choicesBox");
+    const btnReal = document.getElementById("btnReal");
+    const btnTwin = document.getElementById("btnTwin");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const flashEl = document.getElementById("flash");
+    const notesDrawer = document.getElementById("notesDrawer");
+    const notesToggle = document.getElementById("notesToggle");
+    const notesBody = document.getElementById("notesBody");
+    const notesArrow = document.getElementById("notesArrow");
+
+    function triggerFlash() {
+      flashEl.classList.add("on");
+      setTimeout(() => flashEl.classList.remove("on"), 170);
+    }
+
+    function typeText(text) {
+      clearInterval(typeTimer);
+      fullText = text;
+      storyText.textContent = "";
+      tapHint.textContent = "Tap to skip";
+      let i = 0;
+      typeTimer = setInterval(() => {
+        if (i < text.length) {
+          storyText.textContent += text.charAt(i);
+          i++;
+        } else {
+          clearInterval(typeTimer);
+          tapHint.textContent = "";
+        }
+      }, 18);
+    }
+
+    dialogueBox.onclick = () => {
+      if (typeTimer) {
+        clearInterval(typeTimer);
+        typeTimer = null;
+        storyText.textContent = fullText;
+        tapHint.textContent = "";
+      }
+    };
+
+    notesToggle.onclick = () => {
+      const open = notesBody.classList.toggle("open");
+      notesArrow.textContent = open ? "▲" : "▼";
+    };
+
+    function renderNav() {
+      epNav.innerHTML = "";
+      episodes.forEach((ep, i) => {
+        const chip = document.createElement("button");
+        chip.className = "ep-chip" + (i === currentIdx ? " active" : "");
+        chip.textContent = "Ep " + ep.num;
+        chip.onclick = () => { currentIdx = i; currentLens = "real"; renderEpisode(true); };
+        epNav.appendChild(chip);
+      });
+    }
+
+    function renderStage(ep) {
+      mediaSlot.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = ep.img;
+      img.alt = ep.title;
+      if (currentLens === "twin") img.classList.add("twin-filter");
+      img.onerror = () => {
+        mediaSlot.innerHTML = `
+          <div class="fallback">
+            <div class="ep-num">Episode ${ep.num}</div>
+            <div class="ep-title">${ep.title}</div>
+            <div class="hint">Upload <code>${ep.img}</code> beside <code>index.html</code> to display artwork here.</div>
+          </div>
+        `;
+      };
+      mediaSlot.appendChild(img);
+      crackSvg.classList.toggle("show", Boolean(ep.crack));
+    }
+
+    function renderChoices(ep) {
+      choicesBox.innerHTML = "";
+      ep.choices.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = c.label;
+        btn.onclick = () => {
+          document.querySelectorAll(".choice-btn").forEach(b => b.classList.remove("picked"));
+          btn.classList.add("picked");
+          speakerLabel.textContent = "Outcome";
+          typeText(c.reply);
+        };
+        choicesBox.appendChild(btn);
+      });
+    }
+
+    function renderEpisode(allowFlash) {
+      const ep = episodes[currentIdx];
+      renderNav();
+      renderStage(ep);
+      renderChoices(ep);
+      if (allowFlash && ep.crack) triggerFlash();
+
+      progressText.textContent = `Ep ${currentIdx + 1} / ${episodes.length}`;
+      progressBar.style.width = `${((currentIdx + 1) / episodes.length) * 100}%`;
+      epTag.textContent = `Episode ${ep.num}`;
+      epLocation.textContent = ep.location;
+      epTitle.textContent = ep.title;
+      storyBrief.textContent = ep.brief;
+
+      btnReal.classList.toggle("active", currentLens === "real");
+      btnTwin.classList.toggle("active", currentLens === "twin");
+      dialogueBox.classList.toggle("twin-mode", currentLens === "twin");
+
+      speakerLabel.textContent = currentLens === "real" ? ep.speaker : "Akane's Echo";
+      typeText(currentLens === "real" ? ep.real : ep.twin);
+
+      notesDrawer.style.display = currentIdx === episodes.length - 1 ? "block" : "none";
+      prevBtn.disabled = currentIdx === 0;
+      nextBtn.textContent = currentIdx === episodes.length - 1 ? "↻ Restart Ep 01" : "Next Episode →";
+    }
+
+    btnReal.onclick = () => { currentLens = "real"; renderEpisode(false); };
+    btnTwin.onclick = () => { currentLens = "twin"; renderEpisode(false); };
+    prevBtn.onclick = () => { if (currentIdx > 0) { currentIdx--; currentLens = "real"; renderEpisode(true); } };
+    nextBtn.onclick = () => {
+      if (currentIdx < episodes.length - 1) currentIdx++;
+      else currentIdx = 0;
+      currentLens = "real";
+      renderEpisode(true);
+    };
+
+    renderEpisode(false);
+  </script>
+</body>
+</html>
