@@ -1,0 +1,1 @@
+# Kagami-shrine-story-01
